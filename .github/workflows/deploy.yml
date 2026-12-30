@@ -30,3 +30,6 @@ jobs:
             **/README.md
             **/AGENTS.md
             images/uploads/**
+            pos/config.php
+            pos/data/**
+            pos/schema.sql

@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8b0000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pantry POS">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="../images/logo-round-png-01 (2).png">
+    <title>The Food Canvas - POS Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="pos.css">
+</head>
+<body class="paper-80mm">
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Auth / Initial Setup Overlay -->
+    <div class="auth-overlay" id="authOverlay">
+        <div class="auth-card">
+            <img src="../images/logo-round-png-01 (2).png" alt="The Italian Pantry" class="auth-logo">
+            <h2 id="authTitle">The Food Canvas POS</h2>
+            <p id="authSubtitle">Sign in to manage your outlets, tables, and billing.</p>
+
+            <form id="loginForm" class="auth-form">
+                <div class="form-group">
+                    <label for="loginUsername">Username</label>
+                    <input type="text" id="loginUsername" class="form-control" value="admin" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="Enter password" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnLoginSubmit">
+                    <i class="fas fa-sign-in-alt"></i> Sign In to POS
+                </button>
+            </form>
+
+            <form id="setupForm" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="setupUsername">Admin Username</label>
+                    <input type="text" id="setupUsername" class="form-control" value="admin" required minlength="3">
+                </div>
+                <div class="form-group">
+                    <label for="setupDisplayName">Display Name</label>
+                    <input type="text" id="setupDisplayName" class="form-control" value="Store Manager" required>
+                </div>
+                <div class="form-group">
+                    <label for="setupPassword">Create Password (min 6 chars)</label>
+                    <input type="password" id="setupPassword" class="form-control" placeholder="Strong password" required minlength="6">
+                </div>
+                <button type="submit" class="btn btn-success btn-block">
+                    <i class="fas fa-shield-alt"></i> Create Admin &amp; Open POS
+                </button>
+            </form>
+
+            <div class="auth-feedback" id="authFeedback"></div>
+            <div class="auth-footer-link">
+                <a href="../admin.html"><i class="fas fa-arrow-left"></i> Back to Website Admin</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main POS App -->
+    <div class="pos-app hidden" id="posApp">
+        <!-- Top Bar -->
+        <header class="pos-topbar">
+            <div class="topbar-brand">
+                <img id="activeOutletLogo" src="../images/logo-round-png-01 (2).png" alt="Logo">
+                <div>
+                    <h1 id="activeOutletName">The Italian Pantry</h1>
+                    <span id="storeTagline">The Food Canvas</span>
+                </div>
+                <select id="outletSwitcher" class="outlet-switcher hidden" title="Switch Outlet (The Food Canvas HQ)"></select>
+            </div>
+
+            <nav class="topbar-nav" aria-label="POS Navigation">
+                <button class="nav-tab active" data-tab="dashboardTab"><i class="fas fa-th-large"></i> <span data-i18n="nav_dashboard">Dashboard</span></button>
+                <button class="nav-tab" data-tab="billingTab"><i class="fas fa-cash-register"></i> <span data-i18n="nav_billing">Billing</span></button>
+                <button class="nav-tab" data-tab="tablesTab"><i class="fas fa-chair"></i> <span data-i18n="nav_tables">Tables</span> <span class="badge" id="occupiedBadge">0</span></button>
+                <button class="nav-tab" data-tab="ordersTab"><i class="fas fa-receipt"></i> <span data-i18n="nav_orders">Orders</span> <span class="badge" id="openOrdersBadge">0</span></button>
+                <button class="nav-tab" data-tab="menuTab"><i class="fas fa-utensils"></i> <span data-i18n="nav_menu">Menu</span></button>
+                <button class="nav-tab" data-tab="reportsTab"><i class="fas fa-chart-bar"></i> <span data-i18n="nav_reports">Reports</span></button>
+                <button class="nav-tab" data-tab="manageTab"><i class="fas fa-layer-group"></i> <span>Manage</span></button>
+                <button class="nav-tab" data-tab="settingsTab"><i class="fas fa-cog"></i> <span data-i18n="nav_settings">Settings</span></button>
+            </nav>
+
+            <div class="topbar-actions">
+                <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-lang="en">EN</button>
+                    <button type="button" class="lang-btn" data-lang="hi">हि</button>
+                    <button type="button" class="lang-btn" data-lang="gu">ગુ</button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm qr-alert-btn" id="btnOpenQrQueue" title="Pending QR Table Orders">
+                    <i class="fas fa-qrcode"></i> <span class="hide-sm" data-i18n="nav_qr">QR Orders</span> <span class="badge qr-badge hidden" id="qrPendingBadge">0</span>
+                </button>
+                <a href="kitchen.html" target="_blank" class="btn btn-gold btn-sm" title="Open Kitchen Display Screen">
+                    <i class="fas fa-fire"></i> <span class="hide-sm" data-i18n="nav_kitchen">Kitchen</span>
+                </a>
+                <button class="btn btn-outline btn-sm" id="btnLogout" title="Log Out">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- TAB 0: LIVE DASHBOARD (Pastel Card Overview) -->
+        <section class="pos-view active" id="dashboardTab">
+            <div class="dash-canvas">
+                <!-- Floor Status Header Strip -->
+                <div class="dash-section-bar">
+                    <div class="dash-section-title">
+                        <strong>Floor Status</strong>
+                        <span>Real-time table management &amp; occupancy tracking</span>
+                    </div>
+                    <div class="dash-toolbar">
+                        <input type="date" id="dashDate" class="dash-date-input">
+                        <button type="button" class="dash-tool-btn" id="btnRefreshDash" title="Refresh Dashboard">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                        <button type="button" class="dash-new-order-btn" id="btnDashNewOrder">
+                            <i class="fas fa-plus"></i> New Order
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Row 1: 7 Floor Status Cards -->
+                <div class="dash-floor-grid">
+                    <button type="button" class="d-floor-card fc-mint" data-dash-go="tablesTab">
+                        <span class="df-label">Available Tables</span>
+                        <strong class="df-value" id="dAvailTables">0/0</strong>
+                        <span class="df-sub">Ready to seat</span>
+                    </button>
+                    <button type="button" class="d-floor-card fc-periwinkle" data-dash-go="tablesTab">
+                        <span class="df-label">Bill Requested</span>
+                        <strong class="df-value" id="dBillReq">0</strong>
+                        <span class="df-sub">Awaiting payment</span>
+                    </button>
+                    <button type="button" class="d-floor-card fc-amber" data-dash-go="tablesTab">
+                        <span class="df-label">Expecting Vacant</span>
+                        <strong class="df-value" id="dExpectVacant">0</strong>
+                        <span class="df-sub">Food served</span>
+                    </button>
+                    <button type="button" class="d-floor-card fc-lavender" data-dash-go="tablesTab">
+                        <span class="df-label">Occupied Tables</span>
+                        <strong class="df-value" id="dOccupied">0</strong>
+                        <span class="df-sub">Currently dining</span>
+                    </button>
+                    <button type="button" class="d-floor-card fc-sky" data-dash-go="tablesTab">
+                        <span class="df-label">Occupancy Rate</span>
+                        <strong class="df-value" id="dOccRate">0%</strong>
+                        <span class="df-sub">Overall utilization</span>
+                    </button>
+                    <button type="button" class="d-floor-card fc-slate" data-dash-orders="held">
+                        <span class="df-label">Hold Table</span>
+                        <strong class="df-value" id="dHoldTables">0</strong>
+                        <span class="df-sub">Pending orders</span>
+                    </button>
+                    <button type="button" class="d-floor-card fc-pink" data-dash-go="tablesTab">
+                        <span class="df-label">Reserved Table</span>
+                        <strong class="df-value" id="dReserved">0</strong>
+                        <span class="df-sub">Upcoming bookings</span>
+                    </button>
+                </div>
+
+                <!-- Row 2: 5 Revenue / Channel Metric Cards -->
+                <div class="dash-metric-grid">
+                    <div class="d-metric-card mc-green" data-dash-go="reportsTab">
+                        <div class="dm-text">
+                            <span class="dm-label">Total Revenue</span>
+                            <strong class="dm-value" id="dTotalRev">₹0.00</strong>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="fas fa-dollar-sign dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-blue" data-dash-orders="settled">
+                        <div class="dm-text">
+                            <span class="dm-label">Total Orders</span>
+                            <strong class="dm-value" id="dTotalOrders">0</strong>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="fas fa-shopping-cart dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-plum" data-dash-orders="settled">
+                        <div class="dm-text">
+                            <span class="dm-label">Dine-In</span>
+                            <strong class="dm-value" id="dDineInAmt">₹0.00</strong>
+                            <span class="dm-meta" id="dDineInCnt">0 orders</span>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="fas fa-utensils dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-teal" data-dash-orders="settled">
+                        <div class="dm-text">
+                            <span class="dm-label">Pickup</span>
+                            <strong class="dm-value" id="dPickupAmt">₹0.00</strong>
+                            <span class="dm-meta" id="dPickupCnt">0 orders</span>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="fas fa-shopping-bag dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-emerald" data-dash-orders="settled">
+                        <div class="dm-text">
+                            <span class="dm-label">Delivery</span>
+                            <strong class="dm-value" id="dDeliveryAmt">₹0.00</strong>
+                            <span class="dm-meta" id="dDeliveryCnt">0 orders</span>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="fas fa-truck dm-icon"></i>
+                    </div>
+                </div>
+
+                <!-- Row 3: 5 Adjustments / Tax Metric Cards -->
+                <div class="dash-metric-grid">
+                    <div class="d-metric-card mc-rose" data-dash-go="reportsTab">
+                        <div class="dm-text">
+                            <span class="dm-label">Total Discount</span>
+                            <strong class="dm-value" id="dTotalDisc">₹0.00</strong>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="fas fa-tag dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-coral" data-dash-orders="settled">
+                        <div class="dm-text">
+                            <span class="dm-label">Complimentary Orders</span>
+                            <strong class="dm-value" id="dCompCnt">0</strong>
+                            <span class="dm-meta" id="dCompWaived">₹0.00 waived</span>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="fas fa-gift dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-gray" data-dash-orders="void">
+                        <div class="dm-text">
+                            <span class="dm-label">Cancelled Orders</span>
+                            <strong class="dm-value" id="dCancelCnt">0</strong>
+                            <span class="dm-meta" id="dCancelAmt">₹0.00</span>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="far fa-times-circle dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-cream" data-dash-orders="open">
+                        <div class="dm-text">
+                            <span class="dm-label">Due Orders</span>
+                            <strong class="dm-value" id="dDueAmt">₹0.00</strong>
+                            <span class="dm-meta" id="dDueCnt">0 orders</span>
+                            <span class="dm-sub">Latest metrics</span>
+                        </div>
+                        <i class="far fa-hourglass dm-icon"></i>
+                    </div>
+                    <div class="d-metric-card mc-indigo" data-dash-go="reportsTab">
+                        <div class="dm-text">
+                            <span class="dm-label">Total Tax</span>
+                            <strong class="dm-value" id="dTotalTax">₹0.00</strong>
+                            <span class="dm-sub">CGST + SGST</span>
+                        </div>
+                        <i class="far fa-file-alt dm-icon"></i>
+                    </div>
+                </div>
+
+                <!-- Row 4: Modified Orders & Cancelled KOT Audit Banners -->
+                <div class="dash-alert-grid">
+                    <button type="button" class="d-alert-card ac-amber" id="btnViewModified">
+                        <div class="da-left">
+                            <i class="far fa-edit da-icon"></i>
+                            <div>
+                                <strong>Modified Orders</strong>
+                                <span>Items changed after the bill was generated</span>
+                            </div>
+                        </div>
+                        <div class="da-count"><strong id="dModifiedCnt">0</strong> orders</div>
+                        <span class="da-link">View details <i class="fas fa-chevron-right"></i></span>
+                    </button>
+
+                    <button type="button" class="d-alert-card ac-slate" id="btnViewCancelledKot">
+                        <div class="da-left">
+                            <i class="fas fa-ban da-icon"></i>
+                            <div>
+                                <strong>Cancelled KOT</strong>
+                                <span>Items changed or removed after the KOT was sent</span>
+                            </div>
+                        </div>
+                        <div class="da-count"><strong id="dCancelledKotCnt">0</strong> orders</div>
+                        <span class="da-link">View details <i class="fas fa-chevron-right"></i></span>
+                    </button>
+                </div>
+
+                <!-- Row 5: Top Selling Items Card -->
+                <div class="dash-top-card">
+                    <div class="dash-top-head">
+                        <h3><i class="fas fa-fire" style="color:#f97316;"></i> Top Selling Items</h3>
+                        <button type="button" class="dash-print-btn" id="btnPrintTopItems">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="dash-top-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Item Name</th>
+                                    <th class="text-right">Qty Sold</th>
+                                    <th class="text-right">Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashTopItemsBody">
+                                <tr><td colspan="4" class="dash-empty">No sales recorded for this date yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: BILLING TERMINAL -->
+        <section class="pos-view" id="billingTab">
+            <div class="billing-layout">
+                <!-- Left: Menu Selection -->
+                <div class="menu-pane">
+                    <div class="menu-toolbar">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="menuSearch" placeholder="Search dish or category... (press /)" autocomplete="off">
+                        </div>
+                        <button class="btn btn-outline btn-sm veg-filter-btn" id="btnVegOnly" title="Filter Veg Only">
+                            <span class="veg-dot"></span> Veg Only
+                        </button>
+                    </div>
+
+                    <div class="category-pills" id="categoryPills"></div>
+
+                    <div class="menu-grid" id="menuGrid">
+                        <div class="empty-state">Loading menu...</div>
+                    </div>
+                </div>
+
+                <!-- Mobile Cart Drawer Backdrop -->
+                <div class="mobile-cart-backdrop" id="mobileCartBackdrop"></div>
+
+                <!-- Right: Order / Cart Pane (slide-up drawer on phones) -->
+                <aside class="cart-pane" id="cartPane">
+                    <div class="mobile-drawer-head">
+                        <strong data-i18n="view_cart">Order Cart</strong>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnCloseMobileCart" data-i18n="close">Close</button>
+                    </div>
+                    <div class="cart-header">
+                        <div class="order-type-switch" role="group" aria-label="Order Type">
+                            <button class="type-btn active" data-type="dine_in"><i class="fas fa-utensils"></i> <span data-i18n="order_dine_in">Dine-in</span></button>
+                            <button class="type-btn" data-type="takeaway"><i class="fas fa-shopping-bag"></i> <span data-i18n="order_takeaway">Takeaway</span></button>
+                            <button class="type-btn" data-type="delivery"><i class="fas fa-motorcycle"></i> <span data-i18n="order_delivery">Delivery</span></button>
+                        </div>
+
+                        <div class="active-order-meta" id="activeOrderMeta">
+                            <span class="order-pill" id="currentOrderLabel">New Order</span>
+                            <div style="display:flex; gap:0.5rem; align-items:center;">
+                                <button class="btn-link" id="btnToggleHold" title="Hold / Resume Order"><i class="fas fa-pause-circle"></i> <span data-i18n="hold_btn">Hold</span></button>
+                                <button class="btn-link" id="btnNewOrder" title="Clear / Start New Order"><i class="fas fa-plus-circle"></i> <span data-i18n="new_btn">New</span></button>
+                            </div>
+                        </div>
+
+                        <!-- Table Selector (Dine-in) -->
+                        <div class="context-fields" id="dineInFields">
+                            <select id="tableSelect" class="form-control form-control-sm">
+                                <option value="">Select Table...</option>
+                            </select>
+                            <input type="text" id="dineInCustomer" class="form-control form-control-sm" placeholder="Guest name (optional)">
+                        </div>
+
+                        <!-- Customer Selector (Takeaway / Delivery) -->
+                        <div class="context-fields hidden" id="customerFields">
+                            <input type="text" id="custName" class="form-control form-control-sm" placeholder="Customer name">
+                            <input type="tel" id="custPhone" class="form-control form-control-sm" placeholder="Phone number">
+                            <input type="text" id="custAddress" class="form-control form-control-sm full-row hidden" placeholder="Delivery address / landmark">
+                        </div>
+                    </div>
+
+                    <div class="cart-items" id="cartItems">
+                        <div class="empty-state">
+                            <i class="fas fa-shopping-basket"></i>
+                            <p>Tap menu items to add to order</p>
+                        </div>
+                    </div>
+
+                    <div class="cart-footer">
+                        <div class="cart-options-row">
+                            <input type="text" id="orderNotes" class="form-control form-control-sm" placeholder="Order / kitchen note...">
+                            <div class="discount-group">
+                                <select id="discountType" class="form-control form-control-sm" title="Discount Type">
+                                    <option value="none">No Disc</option>
+                                    <option value="percent">% Disc</option>
+                                    <option value="flat">₹ Disc</option>
+                                </select>
+                                <input type="number" id="discountValue" class="form-control form-control-sm" value="0" min="0" step="0.5" placeholder="0" disabled>
+                            </div>
+                        </div>
+
+                        <div class="totals-box">
+                            <div class="total-row"><span>Subtotal</span><span id="totSubtotal">₹0.00</span></div>
+                            <div class="total-row hidden" id="rowDiscount"><span>Discount</span><span id="totDiscount">-₹0.00</span></div>
+                            <div class="total-row muted"><span id="labelTaxable">Taxable Value</span><span id="totTaxable">₹0.00</span></div>
+                            <div class="total-row muted"><span>CGST</span><span id="totCgst">₹0.00</span></div>
+                            <div class="total-row muted"><span>SGST</span><span id="totSgst">₹0.00</span></div>
+                            <div class="total-row muted hidden" id="rowRoundOff"><span>Round Off</span><span id="totRoundOff">₹0.00</span></div>
+                            <div class="total-row grand"><span>Grand Total</span><span id="totGrand">₹0.00</span></div>
+                        </div>
+
+                        <div class="cart-actions">
+                            <button class="btn btn-gold" id="btnSendKot" title="Save Order & Send KOT (F8)">
+                                <i class="fas fa-fire"></i> <span data-i18n="save_kot">Save &amp; KOT</span>
+                            </button>
+                            <button class="btn btn-outline btn-icon-only" id="btnPrintDraftBill" title="Print Bill & Mark Table Printed">
+                                <i class="fas fa-print"></i>
+                            </button>
+                            <button class="btn btn-success btn-pay" id="btnOpenPay" title="Settle & Print Bill (F9)">
+                                <i class="fas fa-check-circle"></i> <span data-i18n="settle_bill">Settle &amp; Bill</span>
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- Mobile Sticky Bottom Cart Summary Bar -->
+            <button type="button" class="mobile-cart-bar" id="mobileCartBar">
+                <span id="mobileCartSummary">0 items · ₹0.00</span>
+                <span><span data-i18n="view_cart">View Order</span> <i class="fas fa-chevron-up"></i></span>
+            </button>
+        </section>
+
+        <!-- TAB 2: TABLES FLOOR GRID -->
+        <section class="pos-view" id="tablesTab">
+            <div class="view-container">
+                <div class="view-header">
+                    <div>
+                        <h2 data-i18n="tables_title">Dine-In Tables</h2>
+                        <p class="muted-text" data-i18n="tables_subtitle">Click a free table to start billing, or an occupied table to add items or settle.</p>
+                    </div>
+                    <div class="header-btn-group">
+                        <div class="table-legend">
+                            <span class="leg free">Free</span>
+                            <span class="leg running">Running</span>
+                            <span class="leg kot">KOT</span>
+                            <span class="leg printed">Printed</span>
+                            <span class="leg held">Hold</span>
+                        </div>
+                        <button class="btn btn-gold btn-sm" id="btnPrintTableQrs"><i class="fas fa-qrcode"></i> <span data-i18n="print_qrs">Print Table QRs</span></button>
+                        <button class="btn btn-outline btn-sm" id="btnRefreshTables"><i class="fas fa-sync-alt"></i></button>
+                    </div>
+                </div>
+                <div id="tablesZoneContainer"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ORDERS & INVOICES -->
+        <section class="pos-view" id="ordersTab">
+            <div class="view-container">
+                <div class="view-header">
+                    <h2>Orders &amp; Invoices</h2>
+                    <div class="filter-bar">
+                        <div class="segmented-control" id="orderStatusFilter">
+                            <button class="seg-btn active" data-status="open" data-i18n="filter_open">Open</button>
+                            <button class="seg-btn" data-status="held" data-i18n="filter_held">Hold</button>
+                            <button class="seg-btn" data-status="settled" data-i18n="filter_settled">Settled</button>
+                            <button class="seg-btn" data-status="void" data-i18n="filter_void">Voided</button>
+                        </div>
+                        <input type="date" id="orderDateFilter" class="form-control form-control-sm">
+                        <input type="text" id="orderSearchInput" class="form-control form-control-sm" placeholder="Invoice / order / phone...">
+                        <button class="btn btn-outline btn-sm" id="btnRefreshOrders"><i class="fas fa-sync-alt"></i></button>
+                    </div>
+                </div>
+                <div class="card table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Order / Invoice</th>
+                                <th>Type / Table</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th>Total</th>
+                                <th>Payment</th>
+                                <th>Time</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: MENU MANAGER -->
+        <section class="pos-view" id="menuTab">
+            <div class="view-container">
+                <div class="view-header">
+                    <h2>Menu Manager</h2>
+                    <div class="header-btn-group">
+                        <button class="btn btn-gold btn-sm" id="btnImportWebsite"><i class="fas fa-download"></i> Import Website Menu</button>
+                        <button class="btn btn-outline btn-sm" id="btnAddCategory"><i class="fas fa-folder-plus"></i> Add Category</button>
+                        <button class="btn btn-success btn-sm" id="btnAddMenuItem"><i class="fas fa-plus"></i> Add Menu Item</button>
+                    </div>
+                </div>
+
+                <div class="menu-mgr-cats" id="menuMgrCategories"></div>
+
+                <div class="card table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Category</th>
+                                <th>Type</th>
+                                <th>Price (₹)</th>
+                                <th>GST %</th>
+                                <th>Available</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menuTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: REPORTS & ANALYTICS HUB -->
+        <section class="pos-view" id="reportsTab">
+            <div class="rep-layout">
+                <aside class="rep-sidebar">
+                    <button type="button" class="rep-nav-item active" data-rep-cat="all"><i class="fas fa-home"></i> <span>All Reports</span></button>
+                    <div class="rep-nav-group">Sales Reports</div>
+                    <button type="button" class="rep-nav-item" data-rep-open="daily_sales"><i class="far fa-calendar-alt"></i> <span>Daily</span></button>
+                    <button type="button" class="rep-nav-item" data-rep-open="weekly_sales"><i class="far fa-calendar"></i> <span>Weekly</span></button>
+                    <button type="button" class="rep-nav-item" data-rep-open="monthly_sales"><i class="fas fa-chart-line"></i> <span>Monthly</span></button>
+                    <div class="rep-nav-group">Payment &amp; Orders</div>
+                    <button type="button" class="rep-nav-item" data-rep-open="payment_breakdown"><i class="far fa-credit-card"></i> <span>Payments</span></button>
+                    <button type="button" class="rep-nav-item" data-rep-open="order_details"><i class="far fa-list-alt"></i> <span>Orders</span></button>
+                    <div class="rep-nav-group">Stock &amp; Inventory</div>
+                    <button type="button" class="rep-nav-item" data-rep-open="stock_value"><i class="fas fa-cube"></i> <span>Stock Reports</span></button>
+                    <div class="rep-nav-group">Finance</div>
+                    <button type="button" class="rep-nav-item" data-rep-open="cogs_variance"><i class="fas fa-dollar-sign"></i> <span>COGS &amp; Costs</span></button>
+                    <button type="button" class="rep-nav-item" data-rep-open="profit_loss"><i class="fas fa-balance-scale"></i> <span>Profit &amp; Loss</span></button>
+                    <div class="rep-nav-group">GST &amp; Tax</div>
+                    <button type="button" class="rep-nav-item" data-rep-open="gstr1"><i class="fas fa-file-invoice"></i> <span>GSTR-1</span></button>
+                    <button type="button" class="rep-nav-item" data-rep-open="z_report"><i class="fas fa-cash-register"></i> <span>Z-Report</span></button>
+                    <div class="rep-nav-group">Operations</div>
+                    <button type="button" class="rep-nav-item" data-rep-open="staff_performance"><i class="fas fa-users"></i> <span>Staff Performance</span></button>
+                    <button type="button" class="rep-nav-item" data-rep-open="hourly_distribution"><i class="far fa-clock"></i> <span>Hourly Trends</span></button>
+                </aside>
+
+                <div class="rep-content">
+                    <!-- Hub Overview -->
+                    <div id="repHubView">
+                        <div class="rep-hub-head">
+                            <div>
+                                <h2><i class="fas fa-chart-bar"></i> Reports &amp; Analytics</h2>
+                                <p>Access all your business reports organized by category</p>
+                            </div>
+                        </div>
+                        <div id="repCategoriesMount"></div>
+                    </div>
+
+                    <!-- Interactive Report Viewer -->
+                    <div id="repViewer" class="hidden">
+                        <div class="rep-viewer-bar">
+                            <button type="button" class="mgr-btn-sm" id="btnRepBack"><i class="fas fa-arrow-left"></i> All Reports</button>
+                            <div class="rep-viewer-dates">
+                                <button type="button" class="mgr-btn-sm rep-preset" data-preset="today">Today</button>
+                                <button type="button" class="mgr-btn-sm rep-preset" data-preset="week">7 Days</button>
+                                <button type="button" class="mgr-btn-sm rep-preset" data-preset="month">This Month</button>
+                                <input type="date" id="reportFrom" class="mgr-input">
+                                <span>to</span>
+                                <input type="date" id="reportTo" class="mgr-input">
+                                <button type="button" class="mgr-btn-primary" id="btnRunReport">Apply</button>
+                                <button type="button" class="mgr-btn-sm ok" id="btnExportCsv"><i class="fas fa-file-csv"></i> CSV</button>
+                                <button type="button" class="mgr-btn-sm" id="btnPrintReport"><i class="fas fa-print"></i> Print</button>
+                            </div>
+                        </div>
+                        <div class="mgr-card">
+                            <div class="rep-viewer-title">
+                                <h2 id="repTitle">Report</h2>
+                                <p id="repDesc"></p>
+                            </div>
+                            <div class="mgr-kpi-row" id="repKpis"></div>
+                            <div class="table-wrap">
+                                <table class="mgr-table" id="repTable">
+                                    <thead id="repTableHead"></thead>
+                                    <tbody id="repTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5B: MANAGEMENT CONSOLE (Sidebar matching screenshot) -->
+        <section class="pos-view" id="manageTab">
+            <div class="mgr-layout">
+                <aside class="mgr-sidebar">
+                    <button type="button" class="mgr-nav-item" data-mgr-go="dashboardTab"><i class="fas fa-chart-bar"></i> <span>Dashboard</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-panel="mgrOutlets"><i class="fas fa-store"></i> <span>Outlets (HQ)</span></button>
+                    <hr class="mgr-sep">
+                    <button type="button" class="mgr-nav-item active" data-mgr-panel="mgrRoles"><i class="fas fa-tag"></i> <span>Roles</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-panel="mgrStaff"><i class="fas fa-users"></i> <span>Staff</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-go="tablesTab"><i class="fas fa-th"></i> <span>Zone &amp; Tables</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-go="menuTab"><i class="fas fa-utensils"></i> <span>Menu</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-panel="mgrRecipes"><i class="fas fa-concierge-bell"></i> <span>Recipes</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-panel="mgrStock"><i class="fas fa-cube"></i> <span>Stock Management</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-panel="mgrLoyalty"><i class="far fa-credit-card"></i> <span>Loyalty Program</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-panel="mgrExpenses"><i class="fas fa-dollar-sign"></i> <span>Expenses</span></button>
+                    <button type="button" class="mgr-nav-item" data-mgr-panel="mgrIntegration"><i class="fas fa-link"></i> <span>Integration</span></button>
+                </aside>
+
+                <div class="mgr-content">
+                    <!-- 0. OUTLETS (THE FOOD CANVAS HQ) -->
+                    <div class="mgr-panel" id="mgrOutlets">
+                        <div class="mgr-head">
+                            <div><h2>The Food Canvas — Outlets</h2><p>Manage outlets under your parent company and view combined daily revenue.</p></div>
+                            <button type="button" class="mgr-btn-primary" id="btnAddOutlet"><i class="fas fa-plus"></i> Add Outlet</button>
+                        </div>
+                        <div class="mgr-kpi-row" id="hqKpis"></div>
+                        <div class="mgr-card">
+                            <table class="mgr-table">
+                                <thead><tr><th>Outlet</th><th>Slug (QR URL)</th><th>Prefix</th><th>Tables</th><th>Open</th><th>Settled Today</th><th class="text-right">Revenue</th><th class="text-right">Action</th></tr></thead>
+                                <tbody id="mgrOutletsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 1. ROLES -->
+                    <div class="mgr-panel active" id="mgrRoles">
+                        <div class="mgr-head">
+                            <div><h2>Roles &amp; Permissions</h2><p>Control which POS modules each role can access.</p></div>
+                            <button type="button" class="mgr-btn-primary" id="btnAddRole"><i class="fas fa-plus"></i> Add Role</button>
+                        </div>
+                        <div class="mgr-card">
+                            <table class="mgr-table">
+                                <thead><tr><th>Role</th><th>Description</th><th>Modules</th><th class="text-right">Actions</th></tr></thead>
+                                <tbody id="mgrRolesBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 2. STAFF -->
+                    <div class="mgr-panel" id="mgrStaff">
+                        <div class="mgr-head">
+                            <div><h2>Staff Accounts</h2><p>Manage team logins, roles, and phone numbers.</p></div>
+                            <button type="button" class="mgr-btn-primary" id="btnAddStaff"><i class="fas fa-user-plus"></i> Add Staff</button>
+                        </div>
+                        <div class="mgr-card">
+                            <table class="mgr-table">
+                                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Phone</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                                <tbody id="mgrStaffBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 3. RECIPES -->
+                    <div class="mgr-panel" id="mgrRecipes">
+                        <div class="mgr-head">
+                            <div><h2>Recipes &amp; Food Costing</h2><p>Link ingredients to dishes to calculate food cost and auto-deduct stock on bill settlement.</p></div>
+                        </div>
+                        <div class="mgr-card mgr-form-bar">
+                            <select id="recMenuSelect" class="mgr-input"></select>
+                            <select id="recIngSelect" class="mgr-input"></select>
+                            <input type="number" id="recQtyInput" class="mgr-input" placeholder="Qty per serving" min="0.001" step="any" style="max-width:160px;">
+                            <button type="button" class="mgr-btn-primary" id="btnAddRecipeLink"><i class="fas fa-plus"></i> Add Ingredient</button>
+                        </div>
+                        <div id="mgrRecipesList" class="mgr-recipes-grid"></div>
+                    </div>
+
+                    <!-- 4. STOCK MANAGEMENT -->
+                    <div class="mgr-panel" id="mgrStock">
+                        <div class="mgr-head">
+                            <div><h2>Stock Management</h2><p>Track raw ingredients, low-stock alerts, purchases, and kitchen waste.</p></div>
+                            <button type="button" class="mgr-btn-primary" id="btnAddIngredient"><i class="fas fa-plus"></i> Add Ingredient</button>
+                        </div>
+                        <div class="mgr-kpi-row" id="stockKpis"></div>
+                        <div class="mgr-card">
+                            <table class="mgr-table">
+                                <thead><tr><th>Ingredient</th><th>Current Stock</th><th>Min Alert</th><th>Unit Cost (₹)</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                                <tbody id="mgrStockBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="mgr-card" style="margin-top:1rem;">
+                            <h3>Recent Stock Movements</h3>
+                            <table class="mgr-table">
+                                <thead><tr><th>Date</th><th>Ingredient</th><th>Type</th><th>Qty</th><th>Note</th></tr></thead>
+                                <tbody id="mgrMovesBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 5. LOYALTY PROGRAM -->
+                    <div class="mgr-panel" id="mgrLoyalty">
+                        <div class="mgr-head">
+                            <div><h2>Loyalty Program &amp; CRM</h2><p>Automatically built from customer Name &amp; Phone on settled bills.</p></div>
+                            <input type="text" id="loyaltySearch" class="mgr-input" placeholder="Search name or phone..." style="max-width:260px;">
+                        </div>
+                        <div class="mgr-card mgr-form-bar">
+                            <label class="mgr-inline-chk"><input type="checkbox" id="loyEnabled"> Enabled</label>
+                            <label class="mgr-inline-lbl">Points per ₹100 <input type="number" id="loyPtsPer100" class="mgr-input" min="0" step="1" style="width:80px;"></label>
+                            <label class="mgr-inline-lbl">₹ Value / pt <input type="number" id="loyPtVal" class="mgr-input" min="0.1" step="0.1" style="width:80px;"></label>
+                            <button type="button" class="mgr-btn-primary" id="btnSaveLoyaltyCfg">Save Rules</button>
+                        </div>
+                        <div class="mgr-card">
+                            <table class="mgr-table">
+                                <thead><tr><th>Customer</th><th>Phone</th><th>Visits</th><th>Total Spend</th><th>Tier</th><th>Points</th><th class="text-right">Adjust</th></tr></thead>
+                                <tbody id="mgrLoyaltyBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 7. EXPENSES -->
+                    <div class="mgr-panel" id="mgrExpenses">
+                        <div class="mgr-head">
+                            <div><h2>Expenses &amp; Net Profit</h2><p>Track monthly operating expenses alongside POS revenue.</p></div>
+                            <input type="month" id="expMonth" class="mgr-input">
+                        </div>
+                        <div class="mgr-kpi-row" id="expKpis"></div>
+                        <form id="expenseForm" class="mgr-card mgr-form-bar">
+                            <input type="date" id="expDate" class="mgr-input" required>
+                            <select id="expCat" class="mgr-input">
+                                <option>Ingredients</option>
+                                <option>Rent</option>
+                                <option>Utilities</option>
+                                <option>Salary</option>
+                                <option>Packaging</option>
+                                <option>Maintenance</option>
+                                <option>Marketing</option>
+                                <option>Other</option>
+                            </select>
+                            <input type="text" id="expTitle" class="mgr-input" placeholder="Expense title" required>
+                            <input type="number" id="expAmt" class="mgr-input" placeholder="Amount ₹" min="1" step="0.01" required style="max-width:120px;">
+                            <select id="expPay" class="mgr-input" style="max-width:110px;">
+                                <option value="cash">Cash</option>
+                                <option value="upi">UPI</option>
+                                <option value="card">Card</option>
+                                <option value="bank">Bank</option>
+                            </select>
+                            <button type="submit" class="mgr-btn-primary"><i class="fas fa-plus"></i> Add</button>
+                        </form>
+                        <div class="mgr-card">
+                            <table class="mgr-table">
+                                <thead><tr><th>Date</th><th>Category</th><th>Title</th><th>Mode</th><th class="text-right">Amount</th><th></th></tr></thead>
+                                <tbody id="mgrExpensesBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 8. INTEGRATION HUB -->
+                    <div class="mgr-panel" id="mgrIntegration">
+                        <div class="mgr-head">
+                            <div><h2>Integrations</h2><p>Connect billing notifications, reviews, payments, and external services.</p></div>
+                        </div>
+                        <div class="mgr-int-grid" id="mgrIntGrid"></div>
+                        <div class="mgr-card" style="margin-top:1rem;">
+                            <h3>Webhook &amp; Partner Configuration</h3>
+                            <form id="integrationCfgForm" class="mgr-int-form">
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Order/Bill Webhook URL (Zapier / Make / n8n)</label>
+                                        <input type="url" id="intWebhookUrl" class="mgr-input" style="width:100%;" placeholder="https://hook.example.com/...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Razorpay Key ID (optional)</label>
+                                        <input type="text" id="intRazorpayKey" class="mgr-input" style="width:100%;" placeholder="rzp_live_...">
+                                    </div>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group">
+                                        <label>Swiggy Outlet ID (partner API)</label>
+                                        <input type="text" id="intSwiggyId" class="mgr-input" style="width:100%;">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Zomato Outlet ID (partner API)</label>
+                                        <input type="text" id="intZomatoId" class="mgr-input" style="width:100%;">
+                                    </div>
+                                </div>
+                                <button type="submit" class="mgr-btn-primary"><i class="fas fa-save"></i> Save Integration Settings</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: SETTINGS -->
+        <section class="pos-view" id="settingsTab">
+            <div class="view-container">
+                <div class="view-header">
+                    <h2>POS Settings</h2>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="card">
+                        <h3>Store, GST &amp; Receipt Profile</h3>
+                        <form id="settingsForm" class="settings-form">
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="setStoreName">Store Name</label>
+                                    <input type="text" id="setStoreName" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="setStorePhone">Phone</label>
+                                    <input type="text" id="setStorePhone" class="form-control">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="setStoreAddress">Address (shown on receipt)</label>
+                                <textarea id="setStoreAddress" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="setGstin">GSTIN</label>
+                                    <input type="text" id="setGstin" class="form-control" placeholder="e.g. 24XXXXX1234X1Z5">
+                                </div>
+                                <div class="form-group">
+                                    <label for="setFssai">FSSAI License No.</label>
+                                    <input type="text" id="setFssai" class="form-control">
+                                </div>
+                            </div>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="setInvoicePrefix">Invoice Prefix</label>
+                                    <input type="text" id="setInvoicePrefix" class="form-control" maxlength="10" placeholder="TIP">
+                                </div>
+                                <div class="form-group">
+                                    <label for="setDefaultGst">Default GST %</label>
+                                    <input type="number" id="setDefaultGst" class="form-control" min="0" max="28" step="0.5">
+                                </div>
+                            </div>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="setTaxInclusive">GST Pricing Mode</label>
+                                    <select id="setTaxInclusive" class="form-control">
+                                        <option value="0">GST Exclusive (added on top)</option>
+                                        <option value="1">GST Inclusive (included in price)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="setPaperWidth">Thermal Paper Width</label>
+                                    <select id="setPaperWidth" class="form-control">
+                                        <option value="80mm">80mm Thermal</option>
+                                        <option value="58mm">58mm Thermal</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label for="setUpiId">UPI ID (for QR on bill)</label>
+                                    <input type="text" id="setUpiId" class="form-control" placeholder="e.g. italianpantry@upi">
+                                </div>
+                                <div class="form-group">
+                                    <label for="setAutoPrintKot">Auto-print KOT on Save</label>
+                                    <select id="setAutoPrintKot" class="form-control">
+                                        <option value="0">No (Manual / KDS only)</option>
+                                        <option value="1">Yes (Open print dialog)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="setReceiptFooter">Receipt Footer Note</label>
+                                <input type="text" id="setReceiptFooter" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="setGoogleReviewUrl">Google Review Link (included in WhatsApp bills)</label>
+                                <input type="url" id="setGoogleReviewUrl" class="form-control" placeholder="https://www.google.com/search?...">
+                            </div>
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Settings</button>
+                        </form>
+                    </div>
+
+                    <div class="settings-side">
+                        <div class="card">
+                            <div class="card-head-row">
+                                <h3>Manage Tables</h3>
+                                <button class="btn btn-success btn-sm" id="btnAddTable"><i class="fas fa-plus"></i> Add</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead><tr><th>Code</th><th>Zone</th><th>Seats</th><th></th></tr></thead>
+                                    <tbody id="settingsTablesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>Change POS Password</h3>
+                            <form id="changePasswordForm" class="settings-form">
+                                <div class="form-group">
+                                    <label for="cpCurrent">Current Password</label>
+                                    <input type="password" id="cpCurrent" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="cpNew">New Password (min 6 chars)</label>
+                                    <input type="password" id="cpNew" class="form-control" required minlength="6">
+                                </div>
+                                <button type="submit" class="btn btn-gold"><i class="fas fa-key"></i> Update Password</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL: SETTLE & PAYMENT -->
+    <div class="modal-overlay" id="payModal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h3>Settle Bill</h3>
+                <button class="modal-close" data-close="payModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="pay-summary">
+                    <div><span>Order</span><strong id="payOrderLabel">-</strong></div>
+                    <div><span>Grand Total</span><strong class="gold-text" id="payGrandTotal">₹0.00</strong></div>
+                </div>
+
+                <div class="form-row-2" style="margin-bottom:0.85rem;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="payCustName">Customer Name *</label>
+                        <input type="text" id="payCustName" class="form-control" placeholder="Required to settle" required maxlength="120">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="payCustPhone">Phone Number *</label>
+                        <input type="tel" id="payCustPhone" class="form-control" placeholder="10-digit mobile no." required maxlength="20">
+                    </div>
+                </div>
+
+                <div class="pay-mode-buttons">
+                    <button type="button" class="btn btn-outline pay-quick-btn" data-method="cash"><i class="fas fa-money-bill-wave"></i> Full Cash</button>
+                    <button type="button" class="btn btn-outline pay-quick-btn" data-method="upi"><i class="fas fa-qrcode"></i> Full UPI</button>
+                    <button type="button" class="btn btn-outline pay-quick-btn" data-method="card"><i class="fas fa-credit-card"></i> Full Card</button>
+                </div>
+
+                <div id="paymentRows" class="payment-rows"></div>
+
+                <button type="button" class="btn-link" id="btnAddSplitRow"><i class="fas fa-plus"></i> Add Split Payment</button>
+
+                <div class="pay-balance-box">
+                    <div class="total-row"><span>Entered</span><span id="payEntered">₹0.00</span></div>
+                    <div class="total-row"><span id="payBalanceLabel">Remaining</span><strong id="payBalance">₹0.00</strong></div>
+                </div>
+
+                <div id="payUpiQrWrap" class="upi-qr-preview hidden">
+                    <div id="payUpiQr"></div>
+                    <span class="muted-text" id="payUpiLabel"></span>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="chkPrintAfterPay" checked>
+                    <span>Print thermal GST invoice after settlement</span>
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close="payModal">Cancel</button>
+                <button type="button" class="btn btn-success" id="btnConfirmPay"><i class="fas fa-check"></i> Confirm &amp; Settle</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: MENU ITEM ADD/EDIT -->
+    <div class="modal-overlay" id="menuItemModal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h3 id="menuItemModalTitle">Add Menu Item</h3>
+                <button class="modal-close" data-close="menuItemModal">&times;</button>
+            </div>
+            <form id="menuItemForm">
+                <div class="modal-body">
+                    <input type="hidden" id="miId">
+                    <div class="form-group">
+                        <label for="miName">Item Name *</label>
+                        <input type="text" id="miName" class="form-control" required maxlength="140">
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="miCategory">Category *</label>
+                            <select id="miCategory" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="miPrice">Price (₹) *</label>
+                            <input type="number" id="miPrice" class="form-control" min="0" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="miGst">GST Rate (%)</label>
+                            <input type="number" id="miGst" class="form-control" min="0" max="28" step="0.5" value="5">
+                        </div>
+                        <div class="form-group">
+                            <label for="miVeg">Dietary</label>
+                            <select id="miVeg" class="form-control">
+                                <option value="1">Veg</option>
+                                <option value="0">Non-Veg</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="miDesc">Short Description</label>
+                        <input type="text" id="miDesc" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="miImage">Image URL (optional)</label>
+                        <input type="text" id="miImage" class="form-control" placeholder="../images/plate.jpg or https://...">
+                    </div>
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="miAvailable" checked>
+                        <span>Available for ordering</span>
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close="menuItemModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: TABLE ADD/EDIT -->
+    <div class="modal-overlay" id="tableModal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3 id="tableModalTitle">Add Table</h3>
+                <button class="modal-close" data-close="tableModal">&times;</button>
+            </div>
+            <form id="tableForm">
+                <div class="modal-body">
+                    <input type="hidden" id="tblId">
+                    <div class="form-group">
+                        <label for="tblCode">Table Code *</label>
+                        <input type="text" id="tblCode" class="form-control" placeholder="T11" required maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="tblName">Table Name</label>
+                        <input type="text" id="tblName" class="form-control" placeholder="Table 11" maxlength="60">
+                    </div>
+                    <div class="form-group">
+                        <label for="tblZone">Zone / Hall</label>
+                        <input type="text" id="tblZone" class="form-control" placeholder="AC Hall, Outdoor, Rooftop" maxlength="60" value="AC Hall">
+                    </div>
+                    <div class="form-group">
+                        <label for="tblCapacity">Seats</label>
+                        <input type="number" id="tblCapacity" class="form-control" min="1" max="30" value="4">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close="tableModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Table</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: VOID ORDER -->
+    <div class="modal-overlay" id="voidModal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3>Void Order</h3>
+                <button class="modal-close" data-close="voidModal">&times;</button>
+            </div>
+            <form id="voidForm">
+                <div class="modal-body">
+                    <input type="hidden" id="voidOrderId">
+                    <p class="muted-text" id="voidOrderLabel"></p>
+                    <div class="form-group">
+                        <label for="voidReason">Reason for Voiding *</label>
+                        <input type="text" id="voidReason" class="form-control" placeholder="e.g. Customer cancelled, duplicate entry" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close="voidModal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Confirm Void</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ITEM NOTE -->
+    <div class="modal-overlay" id="noteModal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3 id="noteModalTitle">Item Kitchen Note</h3>
+                <button class="modal-close" data-close="noteModal">&times;</button>
+            </div>
+            <form id="noteForm">
+                <div class="modal-body">
+                    <input type="hidden" id="noteItemIndex">
+                    <div class="form-group">
+                        <label for="noteItemText">Special Instructions</label>
+                        <input type="text" id="noteItemText" class="form-control" placeholder="e.g. Extra spicy, no garlic, Jain">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close="noteModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: PENDING QR ORDERS QUEUE -->
+    <div class="modal-overlay" id="qrQueueModal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h3><i class="fas fa-qrcode"></i> Pending QR Table Orders</h3>
+                <button class="modal-close" data-close="qrQueueModal">&times;</button>
+            </div>
+            <div class="modal-body" id="qrQueueList">
+                <div class="empty-state">No pending QR orders right now.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="btnRefreshQrQueue"><i class="fas fa-sync-alt"></i> Refresh</button>
+                <button type="button" class="btn btn-primary" data-close="qrQueueModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: POST-SETTLEMENT (PRINT / WHATSAPP) -->
+    <div class="modal-overlay" id="settledModal">
+        <div class="modal-content modal-sm" style="text-align:center;">
+            <div class="modal-header">
+                <h3>Bill Settled!</h3>
+                <button class="modal-close" data-close="settledModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <i class="fas fa-check-circle" style="font-size:2.6rem; color:#4caf50; margin-bottom:0.5rem;"></i>
+                <p id="settledInvoiceText" style="font-weight:700; font-size:1.05rem;"></p>
+                <p class="muted-text" id="settledAmountText"></p>
+                <div style="display:flex; flex-direction:column; gap:0.55rem; margin-top:1.1rem;">
+                    <button type="button" class="btn btn-success btn-block" id="btnSettledWhatsapp"><i class="fab fa-whatsapp"></i> Send Bill + Review Link on WhatsApp</button>
+                    <button type="button" class="btn btn-gold btn-block" id="btnSettledPrint"><i class="fas fa-print"></i> Print Thermal Invoice</button>
+                    <button type="button" class="btn btn-outline btn-block" data-close="settledModal">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DASHBOARD AUDIT DETAILS (Modified Orders / Cancelled KOT) -->
+    <div class="modal-overlay" id="dashDetailsModal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h3 id="dashDetailsTitle">Details</h3>
+                <button class="modal-close" data-close="dashDetailsModal">&times;</button>
+            </div>
+            <div class="modal-body" id="dashDetailsBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-close="dashDetailsModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: REUSABLE SINGLE ADD/EDIT FORM -->
+    <div class="modal-overlay" id="posFormModal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h3 id="posFormModalTitle">Add Item</h3>
+                <button type="button" class="modal-close" data-close="posFormModal">&times;</button>
+            </div>
+            <form id="posFormModalForm">
+                <div class="modal-body" id="posFormModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" data-close="posFormModal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="posFormModalSubmit">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: REUSABLE CONFIRMATION DIALOG -->
+    <div class="modal-overlay" id="posConfirmModal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3 id="posConfirmTitle">Confirm</h3>
+                <button type="button" class="modal-close" data-close="posConfirmModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="posConfirmMessage" class="muted-text" style="font-size:0.92rem; color:#e5e7eb;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="posConfirmCancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="posConfirmOk">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thermal Receipt / KOT Print Mount -->
+    <div id="printArea" class="print-area"></div>
+
+    <!-- Lightweight client-side QR generator for UPI bills & table QR sheet -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+    <!-- Existing storage helper (optional: used only by Import Website Menu) -->
+    <script src="../storage.js" defer></script>
+    <script src="i18n.js" defer></script>
+    <script src="pos.js" defer></script>
+    <script src="manage.js" defer></script>
+    <script src="reports.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8b0000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Order Menu - The Italian Pantry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="pos.css">
+</head>
+<body class="qr-guest-body">
+    <header class="qr-guest-header">
+        <div class="topbar-brand">
+            <img src="../images/logo-round-png-01 (2).png" alt="The Italian Pantry">
+            <div>
+                <h1 id="qrStoreName">The Italian Pantry</h1>
+                <span id="qrTableBadge">Table Menu</span>
+            </div>
+        </div>
+        <button class="btn btn-outline btn-sm veg-filter-btn" id="qrVegBtn">
+            <span class="veg-dot"></span> Veg
+        </button>
+    </header>
+
+    <main class="qr-guest-main">
+        <div class="qr-search-wrap">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="qrSearch" placeholder="Search pizza, pasta, drinks...">
+            </div>
+        </div>
+
+        <div class="category-pills qr-cats" id="qrCategories"></div>
+
+        <div class="qr-menu-list" id="qrMenuList">
+            <div class="empty-state">Loading menu...</div>
+        </div>
+    </main>
+
+    <!-- Sticky Bottom Cart Bar -->
+    <button type="button" class="qr-cart-bar hidden" id="qrCartBar">
+        <span id="qrCartSummary">0 items · ₹0</span>
+        <span>View Order <i class="fas fa-chevron-up"></i></span>
+    </button>
+
+    <!-- Slide-up Order Drawer -->
+    <div class="modal-overlay" id="qrCartModal">
+        <div class="modal-content modal-md qr-drawer-card">
+            <div class="modal-header">
+                <h3 id="qrDrawerTitle">Your Table Order</h3>
+                <button class="modal-close" id="qrCloseDrawer">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="qrCartItems" class="qr-cart-items"></div>
+                <div class="form-row-2" style="margin-top:0.85rem;">
+                    <div class="form-group">
+                        <label for="qrCustName">Your Name (optional)</label>
+                        <input type="text" id="qrCustName" class="form-control" placeholder="e.g. Rahul">
+                    </div>
+                    <div class="form-group">
+                        <label for="qrCustPhone">WhatsApp No. (optional)</label>
+                        <input type="tel" id="qrCustPhone" class="form-control" placeholder="For digital bill">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="qrOrderNote">Kitchen Note (optional)</label>
+                    <input type="text" id="qrOrderNote" class="form-control" placeholder="e.g. Jain, less spicy, extra napkins">
+                </div>
+                <div class="totals-box">
+                    <div class="total-row grand"><span>Estimated Subtotal</span><span id="qrEstTotal">₹0.00</span></div>
+                    <div class="muted-text" id="qrTaxHint">GST will be applied on your final bill.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="qrContinueBtn">Add More</button>
+                <button type="button" class="btn btn-success" id="qrSubmitBtn"><i class="fas fa-paper-plane"></i> Send Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Overlay -->
+    <div class="modal-overlay" id="qrSuccessModal">
+        <div class="modal-content modal-sm" style="text-align:center;">
+            <div class="modal-body" style="padding:2rem 1.25rem;">
+                <i class="fas fa-check-circle" style="font-size:3rem; color:#4caf50; margin-bottom:0.8rem;"></i>
+                <h2>Order Request Sent!</h2>
+                <p class="muted-text" id="qrSuccessText" style="margin-top:0.5rem;"></p>
+                <button type="button" class="btn btn-gold" id="qrDoneBtn" style="margin-top:1.25rem;">Order More Items</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+    <script src="order.js" defer></script>
+</body>
+</html>

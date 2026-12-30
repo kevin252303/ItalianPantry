@@ -1,0 +1,25 @@
+{
+    "name": "The Food Canvas POS",
+    "short_name": "Food Canvas",
+    "description": "Multi-outlet restaurant POS powered by The Food Canvas.",
+    "start_url": "./index.html",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#121212",
+    "theme_color": "#8b0000",
+    "icons": [
+        {
+            "src": "../images/logo-round-png-01 (2).png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "../images/logo-round-png-01 (2).png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

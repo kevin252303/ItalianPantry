@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8b0000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <title>The Italian Pantry - Kitchen Display (KDS)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="pos.css">
+</head>
+<body class="kds-body paper-80mm">
+    <div class="toast-container" id="toastContainer"></div>
+
+    <header class="kds-topbar">
+        <div class="topbar-brand">
+            <img id="kdsOutletLogo" src="../images/logo-round-png-01 (2).png" alt="Logo">
+            <div>
+                <h1 id="kdsOutletTitle">Kitchen Display</h1>
+                <span><span class="kds-status-dot" id="kdsDot"></span><span id="kdsSyncLabel">Connecting...</span></span>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <button class="btn btn-outline btn-sm" id="btnToggleMute"><i class="fas fa-volume-up"></i> Sound On</button>
+            <button class="btn btn-outline btn-sm" id="btnKdsRefresh"><i class="fas fa-sync-alt"></i> Refresh</button>
+            <a href="index.html" id="kdsBillingLink" class="btn btn-gold btn-sm"><i class="fas fa-cash-register"></i> Billing</a>
+            <button class="btn btn-outline btn-sm" id="btnKdsLogout" title="Log Out"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+    </header>
+
+    <div id="kdsAuthMsg" class="empty-state hidden">
+        <i class="fas fa-lock"></i>
+        <p>Please sign in on the POS Billing Terminal first.</p>
+        <p style="margin-top:0.75rem;"><a href="index.html" class="btn btn-primary">Go to POS Login</a></p>
+    </div>
+
+    <main class="kds-grid" id="kdsGrid">
+        <div class="empty-state">Loading active kitchen orders...</div>
+    </main>
+
+    <div id="printArea" class="print-area"></div>
+
+    <script src="kitchen.js" defer></script>
+</body>
+</html>
